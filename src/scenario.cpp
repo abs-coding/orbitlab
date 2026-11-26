@@ -20,7 +20,9 @@ namespace {
         b.name     = spec.name;
         b.mass     = spec.massSolar;
         b.position = { spec.distanceAU, 0.0 };
-        b.velocity = { 0.0, v };
+        // Negative y velocity in screen coords (+y down) gives counter-clockwise orbit
+        // as viewed from above the ecliptic north pole.
+        b.velocity = { 0.0, -v };
         b.radius   = spec.displayRadiusAU;
         b.color    = spec.color;
         b.recordTrailPoint();

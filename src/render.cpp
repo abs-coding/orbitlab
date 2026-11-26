@@ -14,7 +14,8 @@ static Vector2 toWorldPx(const Vec2& posAU) {
     if (r < 1e-12) {
         return Vector2{ 0.0f, 0.0f };
     }
-    double rVis = std::pow(r, static_cast<double>(DISTANCE_EXPONENT));
+    static const double shiftPow = std::pow(DISTANCE_SHIFT_AU, static_cast<double>(DISTANCE_EXPONENT));
+    double rVis = std::pow(r + DISTANCE_SHIFT_AU, static_cast<double>(DISTANCE_EXPONENT)) - shiftPow;
     double scale = (rVis / r) * PIXELS_PER_AU;
     return Vector2{
         static_cast<float>(posAU.x * scale),
@@ -69,7 +70,7 @@ void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
         const Body& body = world.bodies[i];
         Vector2 pos = toWorldPx(body.position);
         float minScreenPx = (i == 0)
-            ? 13.0f
+            ? 12.0f
             : std::clamp(static_cast<float>(body.radius * 130.0), 5.0f, 14.0f);
         float minWorldPx = minScreenPx / camera.zoom;
         float radiusPx = std::max(minWorldPx, static_cast<float>(body.radius * PIXELS_PER_AU));

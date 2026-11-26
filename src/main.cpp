@@ -16,16 +16,21 @@ static Camera2D makeDefaultCamera(int screenWidth, int screenHeight) {
 int main()
 {
     // ── Window & Font setup ─────────────────────────────────────────────
-    const int screenWidth  = 1024;
-    const int screenHeight = 768;
-    InitWindow(screenWidth, screenHeight, "Orbit Lab - Solar System Simulation");
+    const int initialWidth  = 1280;
+    const int initialHeight = 860;
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT);
+    InitWindow(initialWidth, initialHeight, "Orbit Lab - Solar System Simulation");
+    SetWindowMinSize(800, 600);
     SetTargetFPS(60);
+
+    int prevWidth  = GetScreenWidth();
+    int prevHeight = GetScreenHeight();
 
     Font uiFont = Render::loadUiFont();
     const bool ownsCustomFont = (uiFont.texture.id != GetFontDefault().texture.id);
 
     // ── Camera setup (overview showing all 8 planets) ───────────────────
-    Camera2D camera = makeDefaultCamera(screenWidth, screenHeight);
+    Camera2D camera = makeDefaultCamera(prevWidth, prevHeight);
 
     // ── Simulation setup ────────────────────────────────────────────────
     World world = Scenario::createSolarSystem();
@@ -38,6 +43,17 @@ int main()
     // ── Main loop ───────────────────────────────────────────────────────
     while (!WindowShouldClose())
     {
+        const int screenWidth  = GetScreenWidth();
+        const int screenHeight = GetScreenHeight();
+
+        // Keep view centered when the user resizes or maximizes the window
+        if (screenWidth != prevWidth || screenHeight != prevHeight) {
+            camera.offset.x += (screenWidth  - prevWidth)  * 0.5f;
+            camera.offset.y += (screenHeight - prevHeight) * 0.5f;
+            prevWidth  = screenWidth;
+            prevHeight = screenHeight;
+        }
+
         // 1. Read keyboard & mouse input
         if (IsKeyPressed(KEY_SPACE)) {
             paused = !paused;

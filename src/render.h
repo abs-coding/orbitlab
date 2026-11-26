@@ -5,8 +5,9 @@
 
 namespace Render {
     constexpr float PIXELS_PER_AU = 150.0f;
-    constexpr float DEFAULT_OVERVIEW_ZOOM = 0.40f; // fits Neptune (30.07 AU) comfortably in 768px height
+    constexpr float DEFAULT_OVERVIEW_ZOOM = 0.45f; // fits Neptune (30.07 AU) comfortably in 1280x860
     constexpr float DISTANCE_EXPONENT = 0.52f;     // visual radial compression (physics stays linear AU)
+    constexpr double DISTANCE_SHIFT_AU = 0.08;     // keeps derivative finite near origin so Sun stays centered
 
     // Load a crisp sans-serif system font (falls back to raylib default if unavailable).
     Font loadUiFont();
