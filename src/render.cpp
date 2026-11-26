@@ -1,5 +1,6 @@
 #include "render.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace Render {
@@ -9,9 +10,15 @@ static Color toRaylibColor(const ColorRGBA& c, unsigned char alphaOverride) {
 }
 
 static Vector2 toWorldPx(const Vec2& posAU) {
+    double r = posAU.length();
+    if (r < 1e-12) {
+        return Vector2{ 0.0f, 0.0f };
+    }
+    double rVis = std::pow(r, static_cast<double>(DISTANCE_EXPONENT));
+    double scale = (rVis / r) * PIXELS_PER_AU;
     return Vector2{
-        static_cast<float>(posAU.x * PIXELS_PER_AU),
-        static_cast<float>(posAU.y * PIXELS_PER_AU)
+        static_cast<float>(posAU.x * scale),
+        static_cast<float>(posAU.y * scale)
     };
 }
 
@@ -62,8 +69,8 @@ void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
         const Body& body = world.bodies[i];
         Vector2 pos = toWorldPx(body.position);
         float minScreenPx = (i == 0)
-            ? 5.0f
-            : std::clamp(static_cast<float>(body.radius * 75.0), 4.0f, 9.0f);
+            ? 13.0f
+            : std::clamp(static_cast<float>(body.radius * 130.0), 5.0f, 14.0f);
         float minWorldPx = minScreenPx / camera.zoom;
         float radiusPx = std::max(minWorldPx, static_cast<float>(body.radius * PIXELS_PER_AU));
         DrawCircleV(pos, radiusPx, toRaylibColor(body.color, body.color.a));
