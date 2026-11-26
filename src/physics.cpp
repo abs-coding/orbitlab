@@ -31,4 +31,13 @@ void World::step(double dt) {
         bodies[i].velocity += acc[i] * dt;
         bodies[i].position += bodies[i].velocity * dt;
     }
+
+    elapsedYears += dt;
+    ++stepCount;
+
+    if (stepCount % TRAIL_SAMPLE_INTERVAL == 0) {
+        for (Body& body : bodies) {
+            body.recordTrailPoint();
+        }
+    }
 }

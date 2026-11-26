@@ -12,7 +12,11 @@ namespace PhysicsConstants {
 
 class World {
 public:
+    static constexpr int TRAIL_SAMPLE_INTERVAL = 10; // record trail every N steps
+
     std::vector<Body> bodies;
+    double elapsedYears = 0.0;
+    int stepCount = 0;
 
     // Advance the simulation by one fixed timestep dt (in years)
     // using semi-implicit Euler integration.

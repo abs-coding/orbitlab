@@ -47,7 +47,6 @@ static void testMercuryOrbit() {
     assert(world.bodies.size() == 2);
 
     const double a = 0.387;
-    // Kepler's 3rd law: T = sqrt(a^3) years (for M_sun = 1.0)
     const double period = std::sqrt(a * a * a);
     const double dt = PhysicsConstants::DEFAULT_DT;
     const int steps = static_cast<int>(std::round(period / dt));
@@ -69,18 +68,49 @@ static void testMercuryOrbit() {
     Vec2 startPos{ a, 0.0 };
     double returnErr = (mercury.position - sun.position - startPos).length();
 
-    // Must return within 1% of orbital radius and stay circular
     assert(returnErr < a * 0.01);
     assert(std::abs(minDist - a) < a * 0.01);
     assert(std::abs(maxDist - a) < a * 0.01);
 
-    std::cout << "[PASS] Mercury orbit test (period ~ " << period
+    std::cout << "[PASS] Mercury two-body orbit test (period ~ " << period
               << " yr, return error = " << returnErr << " AU)\n";
+}
+
+static void testSolarSystemPeriods() {
+    World world = Scenario::createSolarSystem();
+    assert(world.bodies.size() == 9); // Sun + 8 planets
+
+    const double dt = PhysicsConstants::DEFAULT_DT;
+    const double mercuryPeriod = std::sqrt(0.387 * 0.387 * 0.387); // ~0.2408 yr
+    const double jupiterPeriod = std::sqrt(5.203 * 5.203 * 5.203); // ~11.868 yr
+
+    const int mercurySteps = static_cast<int>(std::round(mercuryPeriod / dt));
+    const int jupiterSteps = static_cast<int>(std::round(jupiterPeriod / dt));
+
+    for (int i = 0; i < jupiterSteps; ++i) {
+        world.step(dt);
+
+        if (i + 1 == mercurySteps) {
+            const Body& sun = world.bodies[0];
+            const Body& mercury = world.bodies[1];
+            double err = (mercury.position - sun.position - Vec2{ 0.387, 0.0 }).length();
+            assert(err < 0.387 * 0.02);
+        }
+    }
+
+    const Body& sun = world.bodies[0];
+    const Body& jupiter = world.bodies[5]; // Sun=0, Mer=1, Ven=2, Ear=3, Mar=4, Jup=5
+    double jupErr = (jupiter.position - sun.position - Vec2{ 5.203, 0.0 }).length();
+    assert(jupErr < 5.203 * 0.02);
+
+    std::cout << "[PASS] Full Solar System test (9 bodies; Mercury ~0.24 yr, Jupiter ~11.87 yr, err = "
+              << jupErr << " AU)\n";
 }
 
 int main() {
     testVec2();
     testMercuryOrbit();
+    testSolarSystemPeriods();
     std::cout << "All physics tests passed.\n";
     return 0;
 }
