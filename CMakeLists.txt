@@ -13,10 +13,24 @@ set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(external/raylib EXCLUDE_FROM_ALL)
 
+# ── Physics library (never includes raylib) ──────────────────────────────────
+add_library(orbit_physics STATIC
+    src/physics.cpp
+    src/scenario.cpp
+)
+target_include_directories(orbit_physics PUBLIC ${CMAKE_SOURCE_DIR}/src)
+
 # ── Main executable ──────────────────────────────────────────────────────────
 add_executable(orbit_lab
     src/main.cpp
+    src/render.cpp
 )
 
-target_link_libraries(orbit_lab PRIVATE raylib)
+target_link_libraries(orbit_lab PRIVATE orbit_physics raylib)
 target_include_directories(orbit_lab PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+# ── Console physics tests (no window / no raylib) ────────────────────────────
+add_executable(test_physics
+    tests/test_physics.cpp
+)
+target_link_libraries(test_physics PRIVATE orbit_physics)
