@@ -1,4 +1,5 @@
 #include "render.h"
+#include <algorithm>
 #include <cstdio>
 
 namespace Render {
@@ -7,11 +8,32 @@ static Color toRaylibColor(const ColorRGBA& c, unsigned char alphaOverride) {
     return Color{ c.r, c.g, c.b, alphaOverride };
 }
 
-static Vector2 toScreenWorld(const Vec2& posAU) {
+static Vector2 toWorldPx(const Vec2& posAU) {
     return Vector2{
         static_cast<float>(posAU.x * PIXELS_PER_AU),
         static_cast<float>(posAU.y * PIXELS_PER_AU)
     };
+}
+
+Font loadUiFont() {
+    const char* candidates[] = {
+        "/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
+    };
+
+    for (const char* path : candidates) {
+        if (FileExists(path)) {
+            Font font = LoadFontEx(path, 32, nullptr, 0);
+            if (font.texture.id != 0) {
+                SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
+                return font;
+            }
+        }
+    }
+
+    return GetFontDefault();
 }
 
 void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
@@ -27,53 +49,63 @@ void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
                 float t = static_cast<float>(i) / static_cast<float>(count - 1);
                 unsigned char alpha = static_cast<unsigned char>(t * 180.0f);
                 DrawLineV(
-                    toScreenWorld(body.trail[i - 1]),
-                    toScreenWorld(body.trail[i]),
+                    toWorldPx(body.trail[i - 1]),
+                    toWorldPx(body.trail[i]),
                     toRaylibColor(body.color, alpha)
                 );
             }
         }
     }
 
-    // 2. Draw the Sun and planets
-    for (const Body& body : world.bodies) {
-        Vector2 pos = toScreenWorld(body.position);
-        float radiusPx = static_cast<float>(body.radius * PIXELS_PER_AU);
+    // 2. Draw the Sun and planets (keep a minimum screen-pixel radius when zoomed out)
+    for (std::size_t i = 0; i < world.bodies.size(); ++i) {
+        const Body& body = world.bodies[i];
+        Vector2 pos = toWorldPx(body.position);
+        float minScreenPx = (i == 0) ? 4.0f : 2.5f;
+        float minWorldPx = minScreenPx / camera.zoom;
+        float radiusPx = std::max(minWorldPx, static_cast<float>(body.radius * PIXELS_PER_AU));
         DrawCircleV(pos, radiusPx, toRaylibColor(body.color, body.color.a));
     }
 
     EndMode2D();
 }
 
-void drawOverlay(int screenWidth, int screenHeight,
+static void drawTextUi(const Font& font, const char* text, float x, float y, float fontSize, Color color) {
+    DrawTextEx(font, text, Vector2{ x, y }, fontSize, 1.0f, color);
+}
+
+void drawOverlay(const Font& font, int screenWidth, int screenHeight,
                  double elapsedYears, double yearsPerSecond,
                  bool paused, bool showTrails) {
     // Centered title
     const char* title = "Orbit Lab";
-    const int titleFontSize = 28;
-    int titleWidth = MeasureText(title, titleFontSize);
-    DrawText(title, (screenWidth - titleWidth) / 2, 16, titleFontSize, RAYWHITE);
+    const float titleSize = 28.0f;
+    Vector2 titleDim = MeasureTextEx(font, title, titleSize, 1.0f);
+    drawTextUi(font, title, (screenWidth - titleDim.x) * 0.5f, 14.0f, titleSize, RAYWHITE);
 
     // Top-left simulation status
     char infoBuf[128];
     std::snprintf(infoBuf, sizeof(infoBuf), "Time: %.2f yr", elapsedYears);
-    DrawText(infoBuf, 12, 14, 18, RAYWHITE);
+    drawTextUi(font, infoBuf, 14.0f, 14.0f, 18.0f, RAYWHITE);
 
     std::snprintf(infoBuf, sizeof(infoBuf), "Speed: %.2f yr/s%s",
                   yearsPerSecond, paused ? "  [PAUSED]" : "");
-    DrawText(infoBuf, 12, 38, 16, paused ? YELLOW : LIGHTGRAY);
+    drawTextUi(font, infoBuf, 14.0f, 38.0f, 16.0f, paused ? YELLOW : LIGHTGRAY);
 
     std::snprintf(infoBuf, sizeof(infoBuf), "Trails: %s", showTrails ? "ON" : "OFF");
-    DrawText(infoBuf, 12, 60, 16, LIGHTGRAY);
+    drawTextUi(font, infoBuf, 14.0f, 58.0f, 16.0f, LIGHTGRAY);
 
     // Bottom controls & scale disclaimer
-    DrawText("Space: Pause  |  [ / ]: Speed  |  T: Trails  |  R: Reset  |  ESC: Exit",
-             12, screenHeight - 28, 15, GRAY);
+    drawTextUi(font,
+               "Space: Pause  |  [ / ]: Speed  |  T: Trails  |  Wheel: Zoom  |  Right-Drag: Pan  |  R: Reset",
+               14.0f, static_cast<float>(screenHeight - 28), 15.0f, GRAY);
 
     const char* scaleNote = "sizes not to scale";
-    const int noteFontSize = 14;
-    int noteWidth = MeasureText(scaleNote, noteFontSize);
-    DrawText(scaleNote, screenWidth - noteWidth - 12, screenHeight - 26, noteFontSize, GRAY);
+    const float noteSize = 14.0f;
+    Vector2 noteDim = MeasureTextEx(font, scaleNote, noteSize, 1.0f);
+    drawTextUi(font, scaleNote,
+               static_cast<float>(screenWidth) - noteDim.x - 14.0f,
+               static_cast<float>(screenHeight - 27), noteSize, GRAY);
 }
 
 } // namespace Render

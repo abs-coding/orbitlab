@@ -2,21 +2,30 @@
 #include "render.h"
 #include "scenario.h"
 #include "raylib.h"
+#include <cmath>
+
+static Camera2D makeDefaultCamera(int screenWidth, int screenHeight) {
+    Camera2D camera{};
+    camera.offset   = { screenWidth / 2.0f, screenHeight / 2.0f };
+    camera.target   = { 0.0f, 0.0f };
+    camera.rotation = 0.0f;
+    camera.zoom     = Render::DEFAULT_OVERVIEW_ZOOM;
+    return camera;
+}
 
 int main()
 {
-    // ── Window setup ────────────────────────────────────────────────────
+    // ── Window & Font setup ─────────────────────────────────────────────
     const int screenWidth  = 1024;
     const int screenHeight = 768;
     InitWindow(screenWidth, screenHeight, "Orbit Lab - Solar System Simulation");
     SetTargetFPS(60);
 
-    // ── Camera setup (centered at origin) ───────────────────────────────
-    Camera2D camera{};
-    camera.offset   = { screenWidth / 2.0f, screenHeight / 2.0f };
-    camera.target   = { 0.0f, 0.0f };
-    camera.rotation = 0.0f;
-    camera.zoom     = 1.0f;
+    Font uiFont = Render::loadUiFont();
+    const bool ownsCustomFont = (uiFont.texture.id != GetFontDefault().texture.id);
+
+    // ── Camera setup (overview showing all 8 planets) ───────────────────
+    Camera2D camera = makeDefaultCamera(screenWidth, screenHeight);
 
     // ── Simulation setup ────────────────────────────────────────────────
     World world = Scenario::createSolarSystem();
@@ -29,7 +38,7 @@ int main()
     // ── Main loop ───────────────────────────────────────────────────────
     while (!WindowShouldClose())
     {
-        // 1. Read input
+        // 1. Read keyboard & mouse input
         if (IsKeyPressed(KEY_SPACE)) {
             paused = !paused;
         }
@@ -46,7 +55,32 @@ int main()
         }
         if (IsKeyPressed(KEY_R)) {
             world = Scenario::createSolarSystem();
+            camera = makeDefaultCamera(screenWidth, screenHeight);
             accumulator = 0.0;
+        }
+
+        // Right-mouse drag to pan
+        if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+            Vector2 delta = GetMouseDelta();
+            camera.target.x -= delta.x / camera.zoom;
+            camera.target.y -= delta.y / camera.zoom;
+        }
+
+        // Mouse wheel to zoom toward the cursor
+        float wheel = GetMouseWheelMove();
+        if (wheel != 0.0f) {
+            Vector2 mouseWorldPos = GetScreenToWorld2D(GetMousePosition(), camera);
+            camera.offset = GetMousePosition();
+            camera.target = mouseWorldPos;
+
+            float scaleFactor = 1.0f + (0.15f * std::abs(wheel));
+            if (wheel > 0.0f) {
+                camera.zoom *= scaleFactor;
+            } else {
+                camera.zoom /= scaleFactor;
+            }
+            if (camera.zoom < 0.03f) camera.zoom = 0.03f;
+            if (camera.zoom > 25.0f) camera.zoom = 25.0f;
         }
 
         // 2. Fixed-timestep physics update
@@ -67,12 +101,15 @@ int main()
         BeginDrawing();
             ClearBackground(BLACK);
             Render::drawWorld(world, camera, showTrails);
-            Render::drawOverlay(screenWidth, screenHeight,
+            Render::drawOverlay(uiFont, screenWidth, screenHeight,
                                 world.elapsedYears, yearsPerSecond,
                                 paused, showTrails);
         EndDrawing();
     }
 
+    if (ownsCustomFont) {
+        UnloadFont(uiFont);
+    }
     CloseWindow();
     return 0;
 }
