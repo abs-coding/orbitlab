@@ -47,7 +47,7 @@ void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
 
             for (std::size_t i = 1; i < count; ++i) {
                 float t = static_cast<float>(i) / static_cast<float>(count - 1);
-                unsigned char alpha = static_cast<unsigned char>(t * 180.0f);
+                unsigned char alpha = static_cast<unsigned char>(t * 220.0f);
                 DrawLineV(
                     toWorldPx(body.trail[i - 1]),
                     toWorldPx(body.trail[i]),
@@ -57,11 +57,13 @@ void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
         }
     }
 
-    // 2. Draw the Sun and planets (keep a minimum screen-pixel radius when zoomed out)
+    // 2. Draw the Sun and planets (keep planets clearly visible even when zoomed out)
     for (std::size_t i = 0; i < world.bodies.size(); ++i) {
         const Body& body = world.bodies[i];
         Vector2 pos = toWorldPx(body.position);
-        float minScreenPx = (i == 0) ? 4.0f : 2.5f;
+        float minScreenPx = (i == 0)
+            ? 5.0f
+            : std::clamp(static_cast<float>(body.radius * 75.0), 4.0f, 9.0f);
         float minWorldPx = minScreenPx / camera.zoom;
         float radiusPx = std::max(minWorldPx, static_cast<float>(body.radius * PIXELS_PER_AU));
         DrawCircleV(pos, radiusPx, toRaylibColor(body.color, body.color.a));
