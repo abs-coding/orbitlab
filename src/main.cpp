@@ -1,6 +1,7 @@
 #include "physics.h"
 #include "render.h"
 #include "scenario.h"
+#include "ui.h"
 #include "raylib.h"
 #include <algorithm>
 #include <cmath>
@@ -30,15 +31,11 @@ int main()
     Font uiFont = Render::loadUiFont();
     const bool ownsCustomFont = (uiFont.texture.id != GetFontDefault().texture.id);
 
-    // ── Camera setup (overview showing all 8 planets) ───────────────────
+    // ── Camera & Simulation setup ───────────────────────────────────────
     Camera2D camera = makeDefaultCamera(prevWidth, prevHeight);
-
-    // ── Simulation setup ────────────────────────────────────────────────
     World world = Scenario::createSolarSystem();
+    UiState ui;
     double accumulator = 0.0;
-    double yearsPerSecond = 0.25;
-    bool paused = false;
-    bool showTrails = true;
     const int maxStepsPerFrame = 200;
 
     // ── Main loop ───────────────────────────────────────────────────────
@@ -55,73 +52,88 @@ int main()
             prevHeight = screenHeight;
         }
 
-        // 1. Read keyboard & mouse input
-        if (IsKeyPressed(KEY_SPACE)) {
-            paused = !paused;
-        }
-        if (IsKeyPressed(KEY_RIGHT_BRACKET)) {
-            yearsPerSecond *= 1.5;
-            if (yearsPerSecond > 20.0) yearsPerSecond = 20.0;
-        }
-        if (IsKeyPressed(KEY_LEFT_BRACKET)) {
-            yearsPerSecond /= 1.5;
-            if (yearsPerSecond < 0.01) yearsPerSecond = 0.01;
-        }
-        if (IsKeyPressed(KEY_T)) {
-            showTrails = !showTrails;
-        }
-        if (IsKeyPressed(KEY_R)) {
-            world = Scenario::createSolarSystem();
-            camera = makeDefaultCamera(screenWidth, screenHeight);
-            accumulator = 0.0;
-        }
-
-        // Right-mouse drag to pan
-        if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-            Vector2 delta = GetMouseDelta();
-            camera.target.x -= delta.x / camera.zoom;
-            camera.target.y -= delta.y / camera.zoom;
-        }
-
-        // Mouse wheel to zoom toward the cursor (within sensible min/max bounds)
-        float wheel = GetMouseWheelMove();
-        if (wheel != 0.0f) {
-            float scaleFactor = 1.0f + (0.15f * std::abs(wheel));
-            float newZoom = (wheel > 0.0f)
-                ? camera.zoom * scaleFactor
-                : camera.zoom / scaleFactor;
-            newZoom = std::clamp(newZoom, Render::MIN_ZOOM, Render::MAX_ZOOM);
-
-            if (newZoom != camera.zoom) {
-                Vector2 mousePos = GetMousePosition();
-                Vector2 mouseWorldPos = GetScreenToWorld2D(mousePos, camera);
-                camera.offset = mousePos;
-                camera.target = mouseWorldPos;
-                camera.zoom   = newZoom;
+        if (ui.screen == AppScreen::StartMenu) {
+            // 1. Start menu input (slow background preview continues gently)
+            if (Ui::updateStartMenu(ui, screenWidth, screenHeight)) {
+                world = Scenario::createSolarSystem();
+                camera = makeDefaultCamera(screenWidth, screenHeight);
+                accumulator = 0.0;
             }
-        }
+        } else {
+            // 1. Simulation keyboard & mouse input
+            if (IsKeyPressed(KEY_SPACE)) {
+                ui.paused = !ui.paused;
+            }
+            if (IsKeyPressed(KEY_RIGHT_BRACKET)) {
+                ui.yearsPerSecond *= 1.5;
+                if (ui.yearsPerSecond > 20.0) ui.yearsPerSecond = 20.0;
+            }
+            if (IsKeyPressed(KEY_LEFT_BRACKET)) {
+                ui.yearsPerSecond /= 1.5;
+                if (ui.yearsPerSecond < 0.01) ui.yearsPerSecond = 0.01;
+            }
+            if (IsKeyPressed(KEY_T)) {
+                ui.showTrails = !ui.showTrails;
+            }
+            if (IsKeyPressed(KEY_R)) {
+                world = Scenario::createSolarSystem();
+                camera = makeDefaultCamera(screenWidth, screenHeight);
+                accumulator = 0.0;
+            }
+            if (Ui::checkResetView(ui, screenWidth)) {
+                camera = makeDefaultCamera(screenWidth, screenHeight);
+            }
 
-        // 2. Fixed-timestep physics update
-        if (!paused) {
-            double frameTime = static_cast<double>(GetFrameTime());
-            if (frameTime > 0.1) frameTime = 0.1; // clamp large frame spikes
-            accumulator += frameTime * yearsPerSecond;
+            // Right-mouse drag to pan
+            if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+                Vector2 delta = GetMouseDelta();
+                camera.target.x -= delta.x / camera.zoom;
+                camera.target.y -= delta.y / camera.zoom;
+            }
 
-            int steps = 0;
-            while (accumulator >= PhysicsConstants::DEFAULT_DT && steps < maxStepsPerFrame) {
-                world.step(PhysicsConstants::DEFAULT_DT);
-                accumulator -= PhysicsConstants::DEFAULT_DT;
-                ++steps;
+            // Mouse wheel to zoom toward the cursor (within sensible min/max bounds)
+            float wheel = GetMouseWheelMove();
+            if (wheel != 0.0f) {
+                float scaleFactor = 1.0f + (0.15f * std::abs(wheel));
+                float newZoom = (wheel > 0.0f)
+                    ? camera.zoom * scaleFactor
+                    : camera.zoom / scaleFactor;
+                newZoom = std::clamp(newZoom, Render::MIN_ZOOM, Render::MAX_ZOOM);
+
+                if (newZoom != camera.zoom) {
+                    Vector2 mousePos = GetMousePosition();
+                    Vector2 mouseWorldPos = GetScreenToWorld2D(mousePos, camera);
+                    camera.offset = mousePos;
+                    camera.target = mouseWorldPos;
+                    camera.zoom   = newZoom;
+                }
+            }
+
+            // 2. Fixed-timestep physics update
+            if (!ui.paused) {
+                double frameTime = static_cast<double>(GetFrameTime());
+                if (frameTime > 0.1) frameTime = 0.1; // clamp large frame spikes
+                accumulator += frameTime * ui.yearsPerSecond;
+
+                int steps = 0;
+                while (accumulator >= PhysicsConstants::DEFAULT_DT && steps < maxStepsPerFrame) {
+                    world.step(PhysicsConstants::DEFAULT_DT);
+                    accumulator -= PhysicsConstants::DEFAULT_DT;
+                    ++steps;
+                }
             }
         }
 
         // 3. Draw
         BeginDrawing();
             ClearBackground(BLACK);
-            Render::drawWorld(world, camera, showTrails);
-            Render::drawOverlay(uiFont, screenWidth, screenHeight,
-                                world.elapsedYears, yearsPerSecond,
-                                paused, showTrails);
+            Render::drawWorld(world, camera, ui.showTrails);
+            if (ui.screen == AppScreen::StartMenu) {
+                Render::drawStartMenu(uiFont, screenWidth, screenHeight, ui);
+            } else {
+                Render::drawOverlay(uiFont, screenWidth, screenHeight,
+                                    world.elapsedYears, ui);
+            }
         EndDrawing();
     }
 

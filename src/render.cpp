@@ -33,7 +33,7 @@ Font loadUiFont() {
 
     for (const char* path : candidates) {
         if (FileExists(path)) {
-            Font font = LoadFontEx(path, 32, nullptr, 0);
+            Font font = LoadFontEx(path, 48, nullptr, 0);
             if (font.texture.id != 0) {
                 SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
                 return font;
@@ -85,8 +85,7 @@ static void drawTextUi(const Font& font, const char* text, float x, float y, flo
 }
 
 void drawOverlay(const Font& font, int screenWidth, int screenHeight,
-                 double elapsedYears, double yearsPerSecond,
-                 bool paused, bool showTrails) {
+                 double elapsedYears, const UiState& ui) {
     // Centered title
     const char* title = "Orbit Lab";
     const float titleSize = 28.0f;
@@ -99,15 +98,30 @@ void drawOverlay(const Font& font, int screenWidth, int screenHeight,
     drawTextUi(font, infoBuf, 14.0f, 14.0f, 18.0f, RAYWHITE);
 
     std::snprintf(infoBuf, sizeof(infoBuf), "Speed: %.2f yr/s%s",
-                  yearsPerSecond, paused ? "  [PAUSED]" : "");
-    drawTextUi(font, infoBuf, 14.0f, 38.0f, 16.0f, paused ? YELLOW : LIGHTGRAY);
+                  ui.yearsPerSecond, ui.paused ? "  [PAUSED]" : "");
+    drawTextUi(font, infoBuf, 14.0f, 38.0f, 16.0f, ui.paused ? YELLOW : LIGHTGRAY);
 
-    std::snprintf(infoBuf, sizeof(infoBuf), "Trails: %s", showTrails ? "ON" : "OFF");
+    std::snprintf(infoBuf, sizeof(infoBuf), "Trails: %s", ui.showTrails ? "ON" : "OFF");
     drawTextUi(font, infoBuf, 14.0f, 58.0f, 16.0f, LIGHTGRAY);
+
+    // Top-right Reset View button
+    Rectangle resetBtn = Ui::getResetViewButtonRect(screenWidth);
+    Color btnBg = ui.resetViewHovered ? Color{ 55, 55, 70, 230 } : Color{ 30, 30, 40, 210 };
+    Color btnBorder = ui.resetViewHovered ? Color{ 255, 129, 0, 255 } : Color{ 110, 110, 130, 255 };
+    DrawRectangleRounded(resetBtn, 0.25f, 6, btnBg);
+    DrawRectangleRoundedLinesEx(resetBtn, 0.25f, 6, 1.5f, btnBorder);
+
+    const char* resetLabel = "Reset View (V)";
+    const float resetFontSize = 15.0f;
+    Vector2 resetDim = MeasureTextEx(font, resetLabel, resetFontSize, 1.0f);
+    drawTextUi(font, resetLabel,
+               resetBtn.x + (resetBtn.width - resetDim.x) * 0.5f,
+               resetBtn.y + (resetBtn.height - resetDim.y) * 0.5f,
+               resetFontSize, RAYWHITE);
 
     // Bottom controls & scale disclaimer
     drawTextUi(font,
-               "Space: Pause  |  [ / ]: Speed  |  T: Trails  |  Wheel: Zoom  |  Right-Drag: Pan  |  R: Reset",
+               "Space: Pause  |  [ / ]: Speed  |  T: Trails  |  Wheel: Zoom  |  Right-Drag: Pan  |  V: Reset View  |  R: Reset Sim",
                14.0f, static_cast<float>(screenHeight - 28), 15.0f, GRAY);
 
     const char* scaleNote = "sizes not to scale";
@@ -116,6 +130,54 @@ void drawOverlay(const Font& font, int screenWidth, int screenHeight,
     drawTextUi(font, scaleNote,
                static_cast<float>(screenWidth) - noteDim.x - 14.0f,
                static_cast<float>(screenHeight - 27), noteSize, GRAY);
+}
+
+void drawStartMenu(const Font& font, int screenWidth, int screenHeight,
+                   const UiState& ui) {
+    // Semi-transparent backdrop over the Solar System preview
+    DrawRectangle(0, 0, screenWidth, screenHeight, Color{ 0, 0, 0, 185 });
+
+    // Title
+    const char* title = "Orbit Lab";
+    const float titleSize = 54.0f;
+    Vector2 titleDim = MeasureTextEx(font, title, titleSize, 1.0f);
+    drawTextUi(font, title,
+               (screenWidth - titleDim.x) * 0.5f,
+               screenHeight * 0.5f - 115.0f,
+               titleSize, RAYWHITE);
+
+    // Subtitle
+    const char* subtitle = "2D Solar System & Newton's Gravity Simulation";
+    const float subSize = 20.0f;
+    Vector2 subDim = MeasureTextEx(font, subtitle, subSize, 1.0f);
+    drawTextUi(font, subtitle,
+               (screenWidth - subDim.x) * 0.5f,
+               screenHeight * 0.5f - 45.0f,
+               subSize, LIGHTGRAY);
+
+    // Start button
+    Rectangle startBtn = Ui::getStartButtonRect(screenWidth, screenHeight);
+    Color fill = ui.startHovered ? Color{ 255, 129, 0, 255 } : Color{ 40, 40, 52, 240 };
+    Color border = Color{ 255, 129, 0, 255 };
+    DrawRectangleRounded(startBtn, 0.25f, 8, fill);
+    DrawRectangleRoundedLinesEx(startBtn, 0.25f, 8, 2.0f, border);
+
+    const char* btnLabel = "Start Simulation";
+    const float btnFontSize = 22.0f;
+    Vector2 btnDim = MeasureTextEx(font, btnLabel, btnFontSize, 1.0f);
+    drawTextUi(font, btnLabel,
+               startBtn.x + (startBtn.width - btnDim.x) * 0.5f,
+               startBtn.y + (startBtn.height - btnDim.y) * 0.5f,
+               btnFontSize, ui.startHovered ? BLACK : RAYWHITE);
+
+    // Hint below button
+    const char* hint = "Press Enter or click Start  |  sizes not to scale";
+    const float hintSize = 15.0f;
+    Vector2 hintDim = MeasureTextEx(font, hint, hintSize, 1.0f);
+    drawTextUi(font, hint,
+               (screenWidth - hintDim.x) * 0.5f,
+               startBtn.y + startBtn.height + 22.0f,
+               hintSize, GRAY);
 }
 
 } // namespace Render

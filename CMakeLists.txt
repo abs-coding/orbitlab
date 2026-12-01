@@ -24,6 +24,7 @@ target_include_directories(orbit_physics PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_executable(orbit_lab
     src/main.cpp
     src/render.cpp
+    src/ui.cpp
 )
 
 target_link_libraries(orbit_lab PRIVATE orbit_physics raylib)

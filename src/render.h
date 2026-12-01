@@ -1,6 +1,7 @@
 #pragma once
 
 #include "physics.h"
+#include "ui.h"
 #include "raylib.h"
 
 namespace Render {
@@ -17,8 +18,11 @@ namespace Render {
     // Draw all bodies (and optional fading trails) using the given 2D camera.
     void drawWorld(const World& world, const Camera2D& camera, bool showTrails);
 
-    // Draw screen-space title, simulation status, and controls.
+    // Draw screen-space title, simulation status, Reset View button, and controls.
     void drawOverlay(const Font& font, int screenWidth, int screenHeight,
-                     double elapsedYears, double yearsPerSecond,
-                     bool paused, bool showTrails);
+                     double elapsedYears, const UiState& ui);
+
+    // Draw the start menu overlay on top of the background scene.
+    void drawStartMenu(const Font& font, int screenWidth, int screenHeight,
+                       const UiState& ui);
 }
