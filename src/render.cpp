@@ -44,6 +44,28 @@ Font loadUiFont() {
     return GetFontDefault();
 }
 
+static void drawSunDetailed(Vector2 pos, float radiusPx) {
+    // Soft outer corona / radial glow
+    DrawCircleV(pos, radiusPx * 2.20f, Color{ 255, 129,   0,  24 });
+    DrawCircleV(pos, radiusPx * 1.65f, Color{ 255, 150,  25,  50 });
+    DrawCircleV(pos, radiusPx * 1.26f, Color{ 255, 175,  50,  95 });
+
+    // Primary Sun disc (#ff8100)
+    DrawCircleV(pos, radiusPx, Color{ 255, 129, 0, 255 });
+
+    // Inner photosphere and bright hot core
+    DrawCircleV(pos, radiusPx * 0.78f, Color{ 255, 170,  45, 165 });
+    DrawCircleV(pos, radiusPx * 0.48f, Color{ 255, 222, 120, 195 });
+
+    // Subtle surface granulation / sunspots
+    DrawCircleV(Vector2{ pos.x - radiusPx * 0.32f, pos.y + radiusPx * 0.18f },
+                radiusPx * 0.11f, Color{ 210, 90, 0, 110 });
+    DrawCircleV(Vector2{ pos.x + radiusPx * 0.28f, pos.y - radiusPx * 0.25f },
+                radiusPx * 0.08f, Color{ 210, 90, 0, 100 });
+    DrawCircleV(Vector2{ pos.x + radiusPx * 0.15f, pos.y + radiusPx * 0.36f },
+                radiusPx * 0.07f, Color{ 255, 240, 180, 130 });
+}
+
 void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
     BeginMode2D(camera);
 
@@ -69,12 +91,17 @@ void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
     for (std::size_t i = 0; i < world.bodies.size(); ++i) {
         const Body& body = world.bodies[i];
         Vector2 pos = toWorldPx(body.position);
-        float minScreenPx = (i == 0)
+        float minScreenPx = (body.name == "Sun")
             ? 12.0f
             : std::clamp(static_cast<float>(body.radius * 130.0), 5.0f, 14.0f);
         float minWorldPx = minScreenPx / camera.zoom;
         float radiusPx = std::max(minWorldPx, static_cast<float>(body.radius * PIXELS_PER_AU));
-        DrawCircleV(pos, radiusPx, toRaylibColor(body.color, body.color.a));
+
+        if (body.name == "Sun") {
+            drawSunDetailed(pos, radiusPx);
+        } else {
+            DrawCircleV(pos, radiusPx, toRaylibColor(body.color, body.color.a));
+        }
     }
 
     EndMode2D();
