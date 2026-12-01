@@ -24,6 +24,18 @@ Rectangle getResetViewButtonRect(int screenWidth) {
     };
 }
 
+Rectangle getRealTimeButtonRect(int screenWidth) {
+    const float w = 148.0f;
+    const float h = 32.0f;
+    Rectangle resetRect = getResetViewButtonRect(screenWidth);
+    return Rectangle{
+        resetRect.x - w - 10.0f,
+        14.0f,
+        w,
+        h
+    };
+}
+
 bool updateStartMenu(UiState& ui, int screenWidth, int screenHeight) {
     Rectangle btn = getStartButtonRect(screenWidth, screenHeight);
     Vector2 mouse = GetMousePosition();
@@ -47,6 +59,18 @@ bool checkResetView(UiState& ui, int screenWidth) {
     bool clicked = ui.resetViewHovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     bool keyResetView = IsKeyPressed(KEY_V);
     return clicked || keyResetView;
+}
+
+void updateRealTimeToggle(UiState& ui, int screenWidth) {
+    Rectangle btn = getRealTimeButtonRect(screenWidth);
+    Vector2 mouse = GetMousePosition();
+    ui.realTimeHovered = CheckCollisionPointRec(mouse, btn);
+
+    bool clicked = ui.realTimeHovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    bool keyToggle = IsKeyPressed(KEY_ONE);
+    if (clicked || keyToggle) {
+        ui.realTime = !ui.realTime;
+    }
 }
 
 } // namespace Ui

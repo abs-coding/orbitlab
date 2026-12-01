@@ -83,6 +83,7 @@ int main()
             if (Ui::checkResetView(ui, screenWidth)) {
                 camera = makeDefaultCamera(screenWidth, screenHeight);
             }
+            Ui::updateRealTimeToggle(ui, screenWidth);
 
             // Right-mouse drag to pan
             if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
@@ -109,17 +110,23 @@ int main()
                 }
             }
 
-            // 2. Fixed-timestep physics update
+            // 2. Physics update
             if (!ui.paused) {
                 double frameTime = static_cast<double>(GetFrameTime());
                 if (frameTime > 0.1) frameTime = 0.1; // clamp large frame spikes
-                accumulator += frameTime * ui.yearsPerSecond;
 
-                int steps = 0;
-                while (accumulator >= PhysicsConstants::DEFAULT_DT && steps < maxStepsPerFrame) {
-                    world.step(PhysicsConstants::DEFAULT_DT);
-                    accumulator -= PhysicsConstants::DEFAULT_DT;
-                    ++steps;
+                if (ui.realTime) {
+                    // 1x real-world speed: 1 real second = 1 / 31,557,600 year
+                    constexpr double REALTIME_YEARS_PER_SEC = 1.0 / 31557600.0;
+                    world.step(frameTime * REALTIME_YEARS_PER_SEC);
+                } else {
+                    accumulator += frameTime * ui.yearsPerSecond;
+                    int steps = 0;
+                    while (accumulator >= PhysicsConstants::DEFAULT_DT && steps < maxStepsPerFrame) {
+                        world.step(PhysicsConstants::DEFAULT_DT);
+                        accumulator -= PhysicsConstants::DEFAULT_DT;
+                        ++steps;
+                    }
                 }
             }
         }
@@ -127,10 +134,10 @@ int main()
         // 3. Draw
         BeginDrawing();
             ClearBackground(BLACK);
-            Render::drawWorld(world, camera, ui.showTrails);
             if (ui.screen == AppScreen::StartMenu) {
                 Render::drawStartMenu(uiFont, screenWidth, screenHeight, ui);
             } else {
+                Render::drawWorld(world, camera, ui.showTrails);
                 Render::drawOverlay(uiFont, screenWidth, screenHeight,
                                     world.elapsedYears, ui);
             }

@@ -84,6 +84,25 @@ static void drawTextUi(const Font& font, const char* text, float x, float y, flo
     DrawTextEx(font, text, Vector2{ x, y }, fontSize, 1.0f, color);
 }
 
+static void drawButton(const Font& font, Rectangle rect, const char* label,
+                       bool hovered, bool active) {
+    Color bg = active
+        ? Color{ 255, 129, 0, 235 }
+        : (hovered ? Color{ 55, 55, 70, 230 } : Color{ 30, 30, 40, 210 });
+    Color border = (active || hovered) ? Color{ 255, 129, 0, 255 } : Color{ 110, 110, 130, 255 };
+    Color textColor = active ? BLACK : RAYWHITE;
+
+    DrawRectangleRounded(rect, 0.25f, 6, bg);
+    DrawRectangleRoundedLinesEx(rect, 0.25f, 6, 1.5f, border);
+
+    const float fontSize = 15.0f;
+    Vector2 dim = MeasureTextEx(font, label, fontSize, 1.0f);
+    drawTextUi(font, label,
+               rect.x + (rect.width - dim.x) * 0.5f,
+               rect.y + (rect.height - dim.y) * 0.5f,
+               fontSize, textColor);
+}
+
 void drawOverlay(const Font& font, int screenWidth, int screenHeight,
                  double elapsedYears, const UiState& ui) {
     // Centered title
@@ -94,35 +113,40 @@ void drawOverlay(const Font& font, int screenWidth, int screenHeight,
 
     // Top-left simulation status
     char infoBuf[128];
-    std::snprintf(infoBuf, sizeof(infoBuf), "Time: %.2f yr", elapsedYears);
+    if (ui.realTime) {
+        double elapsedSeconds = elapsedYears * 31557600.0;
+        std::snprintf(infoBuf, sizeof(infoBuf), "Time: %.1f s (%.6f yr)", elapsedSeconds, elapsedYears);
+    } else {
+        std::snprintf(infoBuf, sizeof(infoBuf), "Time: %.2f yr", elapsedYears);
+    }
     drawTextUi(font, infoBuf, 14.0f, 14.0f, 18.0f, RAYWHITE);
 
-    std::snprintf(infoBuf, sizeof(infoBuf), "Speed: %.2f yr/s%s",
-                  ui.yearsPerSecond, ui.paused ? "  [PAUSED]" : "");
-    drawTextUi(font, infoBuf, 14.0f, 38.0f, 16.0f, ui.paused ? YELLOW : LIGHTGRAY);
+    if (ui.realTime) {
+        std::snprintf(infoBuf, sizeof(infoBuf), "Speed: 1x Real-Time (1s = 1s)%s",
+                      ui.paused ? "  [PAUSED]" : "");
+        drawTextUi(font, infoBuf, 14.0f, 38.0f, 16.0f,
+                   ui.paused ? YELLOW : Color{ 255, 175, 80, 255 });
+    } else {
+        std::snprintf(infoBuf, sizeof(infoBuf), "Speed: %.2f yr/s%s",
+                      ui.yearsPerSecond, ui.paused ? "  [PAUSED]" : "");
+        drawTextUi(font, infoBuf, 14.0f, 38.0f, 16.0f, ui.paused ? YELLOW : LIGHTGRAY);
+    }
 
     std::snprintf(infoBuf, sizeof(infoBuf), "Trails: %s", ui.showTrails ? "ON" : "OFF");
     drawTextUi(font, infoBuf, 14.0f, 58.0f, 16.0f, LIGHTGRAY);
 
-    // Top-right Reset View button
-    Rectangle resetBtn = Ui::getResetViewButtonRect(screenWidth);
-    Color btnBg = ui.resetViewHovered ? Color{ 55, 55, 70, 230 } : Color{ 30, 30, 40, 210 };
-    Color btnBorder = ui.resetViewHovered ? Color{ 255, 129, 0, 255 } : Color{ 110, 110, 130, 255 };
-    DrawRectangleRounded(resetBtn, 0.25f, 6, btnBg);
-    DrawRectangleRoundedLinesEx(resetBtn, 0.25f, 6, 1.5f, btnBorder);
-
-    const char* resetLabel = "Reset View (V)";
-    const float resetFontSize = 15.0f;
-    Vector2 resetDim = MeasureTextEx(font, resetLabel, resetFontSize, 1.0f);
-    drawTextUi(font, resetLabel,
-               resetBtn.x + (resetBtn.width - resetDim.x) * 0.5f,
-               resetBtn.y + (resetBtn.height - resetDim.y) * 0.5f,
-               resetFontSize, RAYWHITE);
+    // Top-right buttons
+    drawButton(font, Ui::getRealTimeButtonRect(screenWidth),
+               ui.realTime ? "Real Time: ON (1)" : "Real Time (1)",
+               ui.realTimeHovered, ui.realTime);
+    drawButton(font, Ui::getResetViewButtonRect(screenWidth),
+               "Reset View (V)",
+               ui.resetViewHovered, false);
 
     // Bottom controls & scale disclaimer
     drawTextUi(font,
-               "Space: Pause  |  [ / ]: Speed  |  T: Trails  |  Wheel: Zoom  |  Right-Drag: Pan  |  V: Reset View  |  R: Reset Sim",
-               14.0f, static_cast<float>(screenHeight - 28), 15.0f, GRAY);
+               "Space: Pause  |  [ / ]: Speed  |  1: Real-Time  |  T: Trails  |  Wheel: Zoom  |  Right-Drag: Pan  |  V: Reset View  |  R: Reset Sim",
+               14.0f, static_cast<float>(screenHeight - 28), 14.0f, GRAY);
 
     const char* scaleNote = "sizes not to scale";
     const float noteSize = 14.0f;
@@ -134,8 +158,8 @@ void drawOverlay(const Font& font, int screenWidth, int screenHeight,
 
 void drawStartMenu(const Font& font, int screenWidth, int screenHeight,
                    const UiState& ui) {
-    // Semi-transparent backdrop over the Solar System preview
-    DrawRectangle(0, 0, screenWidth, screenHeight, Color{ 0, 0, 0, 185 });
+    // Solid black background
+    DrawRectangle(0, 0, screenWidth, screenHeight, BLACK);
 
     // Title
     const char* title = "Orbit Lab";
