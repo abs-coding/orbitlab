@@ -66,6 +66,42 @@ static void drawSunDetailed(Vector2 pos, float radiusPx) {
                 radiusPx * 0.07f, Color{ 255, 240, 180, 130 });
 }
 
+static void drawEarthDetailed(Vector2 pos, float radiusPx) {
+    // Soft blue atmosphere halo
+    DrawCircleV(pos, radiusPx * 1.24f, Color{  90, 180, 255,  45 });
+    DrawCircleV(pos, radiusPx * 1.10f, Color{ 120, 200, 255,  70 });
+
+    // Ocean base
+    DrawCircleV(pos, radiusPx, Color{ 35, 115, 220, 255 });
+
+    // Continents (all kept strictly inside the disc)
+    const Color landDark  = {  58, 155,  78, 240 };
+    const Color landLight = {  92, 182,  98, 200 };
+    DrawCircleV(Vector2{ pos.x - radiusPx * 0.34f, pos.y - radiusPx * 0.10f }, radiusPx * 0.24f, landDark);
+    DrawCircleV(Vector2{ pos.x - radiusPx * 0.26f, pos.y + radiusPx * 0.26f }, radiusPx * 0.18f, landDark);
+    DrawCircleV(Vector2{ pos.x + radiusPx * 0.28f, pos.y - radiusPx * 0.18f }, radiusPx * 0.26f, landDark);
+    DrawCircleV(Vector2{ pos.x + radiusPx * 0.22f, pos.y + radiusPx * 0.22f }, radiusPx * 0.19f, landLight);
+    DrawCircleV(Vector2{ pos.x + radiusPx * 0.32f, pos.y - radiusPx * 0.20f }, radiusPx * 0.14f, landLight);
+
+    // Polar ice cap
+    DrawCircleV(Vector2{ pos.x, pos.y - radiusPx * 0.72f }, radiusPx * 0.18f, Color{ 240, 248, 255, 210 });
+
+    // Cloud wisps
+    const Color cloud = { 255, 255, 255, 120 };
+    DrawCircleV(Vector2{ pos.x - radiusPx * 0.10f, pos.y - radiusPx * 0.38f }, radiusPx * 0.16f, cloud);
+    DrawCircleV(Vector2{ pos.x + radiusPx * 0.35f, pos.y + radiusPx * 0.05f }, radiusPx * 0.14f, cloud);
+    DrawCircleV(Vector2{ pos.x - radiusPx * 0.35f, pos.y + radiusPx * 0.38f }, radiusPx * 0.13f, cloud);
+
+    // Subtle sunlit highlight facing the Sun at origin (0, 0)
+    float dist = std::sqrt(pos.x * pos.x + pos.y * pos.y);
+    if (dist > 1e-4f) {
+        float nx = -pos.x / dist;
+        float ny = -pos.y / dist;
+        DrawCircleV(Vector2{ pos.x + nx * radiusPx * 0.28f, pos.y + ny * radiusPx * 0.28f },
+                    radiusPx * 0.55f, Color{ 255, 255, 255, 32 });
+    }
+}
+
 void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
     BeginMode2D(camera);
 
@@ -99,6 +135,8 @@ void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
 
         if (body.name == "Sun") {
             drawSunDetailed(pos, radiusPx);
+        } else if (body.name == "Earth") {
+            drawEarthDetailed(pos, radiusPx);
         } else {
             DrawCircleV(pos, radiusPx, toRaylibColor(body.color, body.color.a));
         }
