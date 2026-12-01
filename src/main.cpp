@@ -2,6 +2,7 @@
 #include "render.h"
 #include "scenario.h"
 #include "raylib.h"
+#include <algorithm>
 #include <cmath>
 
 static Camera2D makeDefaultCamera(int screenWidth, int screenHeight) {
@@ -82,21 +83,22 @@ int main()
             camera.target.y -= delta.y / camera.zoom;
         }
 
-        // Mouse wheel to zoom toward the cursor
+        // Mouse wheel to zoom toward the cursor (within sensible min/max bounds)
         float wheel = GetMouseWheelMove();
         if (wheel != 0.0f) {
-            Vector2 mouseWorldPos = GetScreenToWorld2D(GetMousePosition(), camera);
-            camera.offset = GetMousePosition();
-            camera.target = mouseWorldPos;
-
             float scaleFactor = 1.0f + (0.15f * std::abs(wheel));
-            if (wheel > 0.0f) {
-                camera.zoom *= scaleFactor;
-            } else {
-                camera.zoom /= scaleFactor;
+            float newZoom = (wheel > 0.0f)
+                ? camera.zoom * scaleFactor
+                : camera.zoom / scaleFactor;
+            newZoom = std::clamp(newZoom, Render::MIN_ZOOM, Render::MAX_ZOOM);
+
+            if (newZoom != camera.zoom) {
+                Vector2 mousePos = GetMousePosition();
+                Vector2 mouseWorldPos = GetScreenToWorld2D(mousePos, camera);
+                camera.offset = mousePos;
+                camera.target = mouseWorldPos;
+                camera.zoom   = newZoom;
             }
-            if (camera.zoom < 0.03f) camera.zoom = 0.03f;
-            if (camera.zoom > 25.0f) camera.zoom = 25.0f;
         }
 
         // 2. Fixed-timestep physics update
