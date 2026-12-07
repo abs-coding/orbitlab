@@ -20,15 +20,15 @@ struct UiState {
 
 namespace Ui {
     Rectangle getStartButtonRect(int screenWidth, int screenHeight);
-    Rectangle getResetViewButtonRect(int screenWidth);
-    Rectangle getRealTimeButtonRect(int screenWidth);
+    Rectangle getRealTimeButtonRect(int screenHeight);
+    Rectangle getResetViewButtonRect(int screenHeight);
 
     // Returns true if the user triggered "Start Simulation".
     bool updateStartMenu(UiState& ui, int screenWidth, int screenHeight);
 
     // Returns true if the user clicked "Reset View" (or pressed V).
-    bool checkResetView(UiState& ui, int screenWidth);
+    bool checkResetView(UiState& ui, int screenHeight);
 
     // Checks if the user clicked "Real Time" (or pressed 1) and toggles ui.realTime.
-    void updateRealTimeToggle(UiState& ui, int screenWidth);
+    void updateRealTimeToggle(UiState& ui, int screenHeight);
 }

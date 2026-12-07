@@ -12,17 +12,26 @@ namespace Render {
     constexpr float DISTANCE_EXPONENT = 0.52f;     // visual radial compression (physics stays linear AU)
     constexpr double DISTANCE_SHIFT_AU = 0.08;     // keeps derivative finite near origin so Sun stays centered
 
-    // Load a crisp sans-serif system font (falls back to raylib default if unavailable).
-    Font loadUiFont();
+    struct UiFonts {
+        Font display{}; // editorial serif for headings (Anthropic-style)
+        Font body{};    // clean sans-serif for telemetry and controls
+        bool ownsDisplay = false;
+        bool ownsBody = false;
+    };
 
-    // Draw all bodies (and optional fading trails) using the given 2D camera.
-    void drawWorld(const World& world, const Camera2D& camera, bool showTrails);
+    // Load editorial serif + clean sans-serif system fonts.
+    UiFonts loadUiFonts();
+    void unloadUiFonts(UiFonts& fonts);
 
-    // Draw screen-space title, simulation status, Reset View button, and controls.
-    void drawOverlay(const Font& font, int screenWidth, int screenHeight,
+    // Draw background starfield, orbital chart guides, trails, bodies, and labels.
+    void drawWorld(const World& world, const Camera2D& camera, const UiFonts& fonts,
+                   int screenWidth, int screenHeight, bool showTrails);
+
+    // Draw screen-space title, telemetry, bottom-left options, and controls.
+    void drawOverlay(const UiFonts& fonts, int screenWidth, int screenHeight,
                      double elapsedYears, const UiState& ui);
 
-    // Draw the start menu overlay on top of the background scene.
-    void drawStartMenu(const Font& font, int screenWidth, int screenHeight,
+    // Draw the solid-black Anthropic-styled Start Menu.
+    void drawStartMenu(const UiFonts& fonts, int screenWidth, int screenHeight,
                        const UiState& ui);
 }

@@ -28,8 +28,7 @@ int main()
     int prevWidth  = GetScreenWidth();
     int prevHeight = GetScreenHeight();
 
-    Font uiFont = Render::loadUiFont();
-    const bool ownsCustomFont = (uiFont.texture.id != GetFontDefault().texture.id);
+    Render::UiFonts fonts = Render::loadUiFonts();
 
     // ── Camera & Simulation setup ───────────────────────────────────────
     Camera2D camera = makeDefaultCamera(prevWidth, prevHeight);
@@ -53,7 +52,6 @@ int main()
         }
 
         if (ui.screen == AppScreen::StartMenu) {
-            // 1. Start menu input (slow background preview continues gently)
             if (Ui::updateStartMenu(ui, screenWidth, screenHeight)) {
                 world = Scenario::createSolarSystem();
                 camera = makeDefaultCamera(screenWidth, screenHeight);
@@ -80,10 +78,10 @@ int main()
                 camera = makeDefaultCamera(screenWidth, screenHeight);
                 accumulator = 0.0;
             }
-            if (Ui::checkResetView(ui, screenWidth)) {
+            if (Ui::checkResetView(ui, screenHeight)) {
                 camera = makeDefaultCamera(screenWidth, screenHeight);
             }
-            Ui::updateRealTimeToggle(ui, screenWidth);
+            Ui::updateRealTimeToggle(ui, screenHeight);
 
             // Right-mouse drag to pan
             if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
@@ -127,18 +125,16 @@ int main()
         BeginDrawing();
             ClearBackground(BLACK);
             if (ui.screen == AppScreen::StartMenu) {
-                Render::drawStartMenu(uiFont, screenWidth, screenHeight, ui);
+                Render::drawStartMenu(fonts, screenWidth, screenHeight, ui);
             } else {
-                Render::drawWorld(world, camera, ui.showTrails);
-                Render::drawOverlay(uiFont, screenWidth, screenHeight,
+                Render::drawWorld(world, camera, fonts, screenWidth, screenHeight, ui.showTrails);
+                Render::drawOverlay(fonts, screenWidth, screenHeight,
                                     world.elapsedYears, ui);
             }
         EndDrawing();
     }
 
-    if (ownsCustomFont) {
-        UnloadFont(uiFont);
-    }
+    Render::unloadUiFonts(fonts);
     CloseWindow();
     return 0;
 }

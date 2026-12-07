@@ -3,34 +3,34 @@
 namespace Ui {
 
 Rectangle getStartButtonRect(int screenWidth, int screenHeight) {
-    const float w = 250.0f;
-    const float h = 54.0f;
+    const float w = 240.0f;
+    const float h = 50.0f;
     return Rectangle{
         (screenWidth - w) * 0.5f,
-        screenHeight * 0.5f + 20.0f,
+        screenHeight * 0.5f + 24.0f,
         w,
         h
     };
 }
 
-Rectangle getResetViewButtonRect(int screenWidth) {
-    const float w = 138.0f;
-    const float h = 32.0f;
-    return Rectangle{
-        static_cast<float>(screenWidth) - w - 14.0f,
-        14.0f,
-        w,
-        h
-    };
-}
-
-Rectangle getRealTimeButtonRect(int screenWidth) {
+Rectangle getRealTimeButtonRect(int screenHeight) {
     const float w = 148.0f;
     const float h = 32.0f;
-    Rectangle resetRect = getResetViewButtonRect(screenWidth);
     return Rectangle{
-        resetRect.x - w - 10.0f,
-        14.0f,
+        16.0f,
+        static_cast<float>(screenHeight) - 70.0f,
+        w,
+        h
+    };
+}
+
+Rectangle getResetViewButtonRect(int screenHeight) {
+    const float w = 138.0f;
+    const float h = 32.0f;
+    Rectangle rtRect = getRealTimeButtonRect(screenHeight);
+    return Rectangle{
+        rtRect.x + rtRect.width + 10.0f,
+        rtRect.y,
         w,
         h
     };
@@ -51,8 +51,8 @@ bool updateStartMenu(UiState& ui, int screenWidth, int screenHeight) {
     return false;
 }
 
-bool checkResetView(UiState& ui, int screenWidth) {
-    Rectangle btn = getResetViewButtonRect(screenWidth);
+bool checkResetView(UiState& ui, int screenHeight) {
+    Rectangle btn = getResetViewButtonRect(screenHeight);
     Vector2 mouse = GetMousePosition();
     ui.resetViewHovered = CheckCollisionPointRec(mouse, btn);
 
@@ -61,8 +61,8 @@ bool checkResetView(UiState& ui, int screenWidth) {
     return clicked || keyResetView;
 }
 
-void updateRealTimeToggle(UiState& ui, int screenWidth) {
-    Rectangle btn = getRealTimeButtonRect(screenWidth);
+void updateRealTimeToggle(UiState& ui, int screenHeight) {
+    Rectangle btn = getRealTimeButtonRect(screenHeight);
     Vector2 mouse = GetMousePosition();
     ui.realTimeHovered = CheckCollisionPointRec(mouse, btn);
 
