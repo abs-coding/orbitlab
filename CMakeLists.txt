@@ -30,6 +30,9 @@ add_executable(orbit_lab
 target_link_libraries(orbit_lab PRIVATE orbit_physics raylib)
 target_include_directories(orbit_lab PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
+# Copy runtime assets (fonts) into the build directory
+file(COPY ${CMAKE_SOURCE_DIR}/assets DESTINATION ${CMAKE_BINARY_DIR})
+
 # ── Console physics tests (no window / no raylib) ────────────────────────────
 add_executable(test_physics
     tests/test_physics.cpp

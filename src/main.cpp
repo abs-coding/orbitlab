@@ -78,10 +78,15 @@ int main()
                 camera = makeDefaultCamera(screenWidth, screenHeight);
                 accumulator = 0.0;
             }
-            if (Ui::checkResetView(ui, screenHeight)) {
+            if (IsKeyPressed(KEY_V)) {
                 camera = makeDefaultCamera(screenWidth, screenHeight);
             }
-            Ui::updateRealTimeToggle(ui, screenHeight);
+            if (IsKeyPressed(KEY_ONE)) {
+                ui.realTime = !ui.realTime;
+            }
+            if (IsKeyPressed(KEY_H)) {
+                ui.showHelp = !ui.showHelp;
+            }
 
             // Right-mouse drag to pan
             if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {

@@ -13,8 +13,8 @@ namespace Render {
     constexpr double DISTANCE_SHIFT_AU = 0.08;     // keeps derivative finite near origin so Sun stays centered
 
     struct UiFonts {
-        Font display{}; // editorial serif for headings (Anthropic-style)
-        Font body{};    // clean sans-serif for telemetry and controls
+        Font display{}; // Mynerve font for headings and titles
+        Font body{};    // Mynerve font for HUD, labels, and manual
         bool ownsDisplay = false;
         bool ownsBody = false;
     };
