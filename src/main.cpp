@@ -92,22 +92,14 @@ int main()
                 camera.target.y -= delta.y / camera.zoom;
             }
 
-            // Mouse wheel to zoom toward the cursor (within sensible min/max bounds)
+            // Mouse wheel to zoom into the center of the current view (Solar System center by default)
             float wheel = GetMouseWheelMove();
             if (wheel != 0.0f) {
                 float scaleFactor = 1.0f + (0.15f * std::abs(wheel));
                 float newZoom = (wheel > 0.0f)
                     ? camera.zoom * scaleFactor
                     : camera.zoom / scaleFactor;
-                newZoom = std::clamp(newZoom, Render::MIN_ZOOM, Render::MAX_ZOOM);
-
-                if (newZoom != camera.zoom) {
-                    Vector2 mousePos = GetMousePosition();
-                    Vector2 mouseWorldPos = GetScreenToWorld2D(mousePos, camera);
-                    camera.offset = mousePos;
-                    camera.target = mouseWorldPos;
-                    camera.zoom   = newZoom;
-                }
+                camera.zoom = std::clamp(newZoom, Render::MIN_ZOOM, Render::MAX_ZOOM);
             }
 
             // 2. Physics update
