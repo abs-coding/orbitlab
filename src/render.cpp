@@ -66,40 +66,129 @@ static void drawSunDetailed(Vector2 pos, float radiusPx) {
                 radiusPx * 0.07f, Color{ 255, 240, 180, 130 });
 }
 
-static void drawEarthDetailed(Vector2 pos, float radiusPx) {
-    // Soft blue atmosphere halo
-    DrawCircleV(pos, radiusPx * 1.24f, Color{  90, 180, 255,  45 });
-    DrawCircleV(pos, radiusPx * 1.10f, Color{ 120, 200, 255,  70 });
-
-    // Ocean base
-    DrawCircleV(pos, radiusPx, Color{ 35, 115, 220, 255 });
-
-    // Continents (all kept strictly inside the disc)
-    const Color landDark  = {  58, 155,  78, 240 };
-    const Color landLight = {  92, 182,  98, 200 };
-    DrawCircleV(Vector2{ pos.x - radiusPx * 0.34f, pos.y - radiusPx * 0.10f }, radiusPx * 0.24f, landDark);
-    DrawCircleV(Vector2{ pos.x - radiusPx * 0.26f, pos.y + radiusPx * 0.26f }, radiusPx * 0.18f, landDark);
-    DrawCircleV(Vector2{ pos.x + radiusPx * 0.28f, pos.y - radiusPx * 0.18f }, radiusPx * 0.26f, landDark);
-    DrawCircleV(Vector2{ pos.x + radiusPx * 0.22f, pos.y + radiusPx * 0.22f }, radiusPx * 0.19f, landLight);
-    DrawCircleV(Vector2{ pos.x + radiusPx * 0.32f, pos.y - radiusPx * 0.20f }, radiusPx * 0.14f, landLight);
-
-    // Polar ice cap
-    DrawCircleV(Vector2{ pos.x, pos.y - radiusPx * 0.72f }, radiusPx * 0.18f, Color{ 240, 248, 255, 210 });
-
-    // Cloud wisps
-    const Color cloud = { 255, 255, 255, 120 };
-    DrawCircleV(Vector2{ pos.x - radiusPx * 0.10f, pos.y - radiusPx * 0.38f }, radiusPx * 0.16f, cloud);
-    DrawCircleV(Vector2{ pos.x + radiusPx * 0.35f, pos.y + radiusPx * 0.05f }, radiusPx * 0.14f, cloud);
-    DrawCircleV(Vector2{ pos.x - radiusPx * 0.35f, pos.y + radiusPx * 0.38f }, radiusPx * 0.13f, cloud);
-
-    // Subtle sunlit highlight facing the Sun at origin (0, 0)
+static void drawSunlitHighlight(Vector2 pos, float radiusPx) {
     float dist = std::sqrt(pos.x * pos.x + pos.y * pos.y);
     if (dist > 1e-4f) {
         float nx = -pos.x / dist;
         float ny = -pos.y / dist;
-        DrawCircleV(Vector2{ pos.x + nx * radiusPx * 0.28f, pos.y + ny * radiusPx * 0.28f },
-                    radiusPx * 0.55f, Color{ 255, 255, 255, 32 });
+        DrawCircleV(Vector2{ pos.x + nx * radiusPx * 0.26f, pos.y + ny * radiusPx * 0.26f },
+                    radiusPx * 0.56f, Color{ 255, 255, 255, 34 });
     }
+}
+
+static void drawHorizontalBand(Vector2 pos, float radiusPx, float yFrac, float halfHeightFrac, Color color) {
+    float maxXFrac = std::sqrt(std::max(0.0f, 1.0f - yFrac * yFrac)) * 0.92f;
+    if (maxXFrac <= 0.05f) return;
+    float w = maxXFrac * 2.0f * radiusPx;
+    float h = halfHeightFrac * 2.0f * radiusPx;
+    Rectangle rect{
+        pos.x - w * 0.5f,
+        pos.y + yFrac * radiusPx - h * 0.5f,
+        w,
+        h
+    };
+    DrawRectangleRounded(rect, 0.8f, 6, color);
+}
+
+static void drawRingArc(Vector2 pos, float rx, float ry, float tiltRad,
+                        float startAngle, float endAngle, float thickness, Color color) {
+    constexpr int SEGMENTS = 28;
+    const float cosT = std::cos(tiltRad);
+    const float sinT = std::sin(tiltRad);
+
+    auto evalPoint = [&](float a) {
+        float lx = rx * std::cos(a);
+        float ly = ry * std::sin(a);
+        return Vector2{
+            pos.x + lx * cosT - ly * sinT,
+            pos.y + lx * sinT + ly * cosT
+        };
+    };
+
+    Vector2 prev = evalPoint(startAngle);
+    for (int i = 1; i <= SEGMENTS; ++i) {
+        float t = static_cast<float>(i) / static_cast<float>(SEGMENTS);
+        float angle = startAngle + (endAngle - startAngle) * t;
+        Vector2 curr = evalPoint(angle);
+        DrawLineEx(prev, curr, thickness, color);
+        prev = curr;
+    }
+}
+
+static void drawPlanetDetailed(const Body& body, Vector2 pos, float radiusPx) {
+    const Color base = toRaylibColor(body.color, body.color.a);
+
+    if (body.name == "Mercury") {
+        DrawCircleV(pos, radiusPx, base);
+        DrawCircleV(Vector2{ pos.x - radiusPx * 0.30f, pos.y - radiusPx * 0.18f },
+                    radiusPx * 0.22f, Color{ 130, 124, 118, 220 });
+        DrawCircleV(Vector2{ pos.x + radiusPx * 0.28f, pos.y + radiusPx * 0.24f },
+                    radiusPx * 0.17f, Color{ 130, 124, 118, 220 });
+        DrawCircleV(Vector2{ pos.x + radiusPx * 0.12f, pos.y - radiusPx * 0.36f },
+                    radiusPx * 0.12f, Color{ 195, 188, 182, 170 });
+    } else if (body.name == "Venus") {
+        DrawCircleV(pos, radiusPx, base);
+        drawHorizontalBand(pos, radiusPx, -0.28f, 0.13f, Color{ 245, 220, 165, 155 });
+        drawHorizontalBand(pos, radiusPx,  0.18f, 0.14f, Color{ 200, 160,  95, 140 });
+    } else if (body.name == "Earth") {
+        // Clean blue water planet with subtle atmosphere halo
+        DrawCircleV(pos, radiusPx * 1.16f, Color{  90, 180, 255,  45 });
+        DrawCircleV(pos, radiusPx, base);
+    } else if (body.name == "Mars") {
+        DrawCircleV(pos, radiusPx, base);
+        DrawCircleV(Vector2{ pos.x - radiusPx * 0.22f, pos.y + radiusPx * 0.12f },
+                    radiusPx * 0.30f, Color{ 165,  68,  42, 180 });
+        DrawCircleV(Vector2{ pos.x, pos.y - radiusPx * 0.74f },
+                    radiusPx * 0.15f, Color{ 245, 240, 235, 200 });
+    } else if (body.name == "Jupiter") {
+        DrawCircleV(pos, radiusPx, base);
+        drawHorizontalBand(pos, radiusPx, -0.40f, 0.10f, Color{ 240, 220, 190, 185 });
+        drawHorizontalBand(pos, radiusPx, -0.08f, 0.11f, Color{ 185, 125,  80, 185 });
+        drawHorizontalBand(pos, radiusPx,  0.28f, 0.09f, Color{ 238, 215, 180, 175 });
+        // Great Red Spot
+        DrawCircleV(Vector2{ pos.x + radiusPx * 0.26f, pos.y + radiusPx * 0.26f },
+                    radiusPx * 0.16f, Color{ 198,  86,  56, 225 });
+    } else if (body.name == "Saturn") {
+        constexpr float PI_F = 3.14159265f;
+        const float tilt = -0.35f;
+        const float rxOuter = radiusPx * 2.05f;
+        const float ryOuter = radiusPx * 0.56f;
+        const float rxInner = radiusPx * 1.55f;
+        const float ryInner = radiusPx * 0.42f;
+
+        // Back half of rings
+        drawRingArc(pos, rxOuter, ryOuter, tilt, PI_F, 2.0f * PI_F, radiusPx * 0.18f, Color{ 215, 195, 145, 185 });
+        drawRingArc(pos, rxInner, ryInner, tilt, PI_F, 2.0f * PI_F, radiusPx * 0.14f, Color{ 185, 165, 120, 170 });
+
+        // Planet body
+        DrawCircleV(pos, radiusPx, base);
+        drawHorizontalBand(pos, radiusPx,  0.08f, 0.10f, Color{ 205, 182, 125, 150 });
+        drawHorizontalBand(pos, radiusPx, -0.30f, 0.08f, Color{ 245, 230, 185, 140 });
+
+        // Front half of rings
+        drawRingArc(pos, rxOuter, ryOuter, tilt, 0.0f, PI_F, radiusPx * 0.18f, Color{ 225, 205, 155, 215 });
+        drawRingArc(pos, rxInner, ryInner, tilt, 0.0f, PI_F, radiusPx * 0.14f, Color{ 195, 175, 130, 195 });
+    } else if (body.name == "Uranus") {
+        constexpr float PI_F = 3.14159265f;
+        const float tilt = 1.32f; // steeply tilted axial ring
+        const float rx = radiusPx * 1.65f;
+        const float ry = radiusPx * 0.42f;
+
+        drawRingArc(pos, rx, ry, tilt, PI_F, 2.0f * PI_F, radiusPx * 0.09f, Color{ 180, 235, 245, 145 });
+        DrawCircleV(pos, radiusPx, base);
+        drawHorizontalBand(pos, radiusPx, 0.12f, 0.10f, Color{ 165, 230, 240, 120 });
+        drawRingArc(pos, rx, ry, tilt, 0.0f, PI_F, radiusPx * 0.09f, Color{ 195, 242, 250, 175 });
+    } else if (body.name == "Neptune") {
+        DrawCircleV(pos, radiusPx, base);
+        drawHorizontalBand(pos, radiusPx, -0.22f, 0.10f, Color{  95, 140, 245, 165 });
+        drawHorizontalBand(pos, radiusPx,  0.22f, 0.09f, Color{  45,  78, 190, 165 });
+        DrawCircleV(Vector2{ pos.x - radiusPx * 0.24f, pos.y + radiusPx * 0.14f },
+                    radiusPx * 0.15f, Color{  35,  60, 155, 210 });
+    } else {
+        DrawCircleV(pos, radiusPx, base);
+    }
+
+    drawSunlitHighlight(pos, radiusPx);
 }
 
 void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
@@ -135,10 +224,8 @@ void drawWorld(const World& world, const Camera2D& camera, bool showTrails) {
 
         if (body.name == "Sun") {
             drawSunDetailed(pos, radiusPx);
-        } else if (body.name == "Earth") {
-            drawEarthDetailed(pos, radiusPx);
         } else {
-            DrawCircleV(pos, radiusPx, toRaylibColor(body.color, body.color.a));
+            drawPlanetDetailed(body, pos, radiusPx);
         }
     }
 
