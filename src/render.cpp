@@ -5,15 +5,15 @@
 
 namespace Render {
 
-// Anthropic-inspired warm editorial palette over pure black space
+// High-contrast Anthropic-inspired warm palette over pure black space
 namespace Theme {
-    constexpr Color IVORY       = { 250, 246, 240, 255 }; // #FAF6F0 (high-contrast heading)
-    constexpr Color PARCHMENT   = { 232, 224, 212, 255 }; // #E8E0D4 (readable body)
-    constexpr Color WARM_STONE  = { 184, 175, 162, 255 }; // #B8AFA2
-    constexpr Color MUTED_STONE = { 138, 130, 118, 255 }; // #8A8276
-    constexpr Color TERRACOTTA  = { 224, 122,  95, 255 }; // #E07A5F (Anthropic warm accent)
-    constexpr Color CARD_BG     = {  24,  21,  19, 238 }; // #181513
-    constexpr Color CARD_BORDER = {  72,  64,  56, 255 }; // #484038
+    constexpr Color IVORY       = { 255, 255, 255, 255 }; // #FFFFFF (maximum heading contrast)
+    constexpr Color PARCHMENT   = { 242, 236, 226, 255 }; // #F2ECE2 (crisp readable body)
+    constexpr Color WARM_STONE  = { 210, 202, 190, 255 }; // #D2CABE (high-contrast secondary)
+    constexpr Color MUTED_STONE = { 172, 164, 152, 255 }; // #ACA498
+    constexpr Color TERRACOTTA  = { 238, 128,  94, 255 }; // #EE805E (vibrant warm accent)
+    constexpr Color CARD_BG     = {  24,  21,  19, 242 }; // #181513
+    constexpr Color CARD_BORDER = { 104,  94,  82, 255 }; // #685E52
 }
 
 static Color toRaylibColor(const ColorRGBA& c, unsigned char alphaOverride) {
@@ -58,15 +58,21 @@ static Font tryLoadFirstFont(const char* const* paths, int count, int size, bool
 
 UiFonts loadUiFonts() {
     UiFonts fonts;
-    const char* mynerveCandidates[] = {
+    const char* displayCandidates[] = {
         "assets/fonts/Mynerve-Regular.ttf",
         "../assets/fonts/Mynerve-Regular.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
+        "/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
+    };
+    const char* bodyCandidates[] = {
+        "/usr/share/fonts/truetype/ubuntu/Ubuntu-M.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "assets/fonts/Mynerve-Regular.ttf"
     };
 
-    fonts.display = tryLoadFirstFont(mynerveCandidates, 4, 84, fonts.ownsDisplay);
-    fonts.body    = tryLoadFirstFont(mynerveCandidates, 4, 36, fonts.ownsBody);
+    fonts.display = tryLoadFirstFont(displayCandidates, 4, 92, fonts.ownsDisplay);
+    fonts.body    = tryLoadFirstFont(bodyCandidates, 4, 40, fonts.ownsBody);
     return fonts;
 }
 
@@ -281,12 +287,12 @@ void drawWorld(const World& world, const Camera2D& camera, const UiFonts& fonts,
         } else {
             drawPlanetDetailed(body, pos, radiusPx);
 
-            // Crisp map label scaled cleanly to screen pixels
-            float labelSize = 12.0f / camera.zoom;
-            float offset = radiusPx + (5.0f / camera.zoom);
+            // Crisp high-contrast map label scaled cleanly to screen pixels
+            float labelSize = 13.5f / camera.zoom;
+            float offset = radiusPx + (6.0f / camera.zoom);
             DrawTextEx(fonts.body, body.name.c_str(),
                        Vector2{ pos.x + offset, pos.y - labelSize * 0.5f },
-                       labelSize, 0.5f / camera.zoom, Color{ 195, 188, 176, 195 });
+                       labelSize, 0.5f / camera.zoom, Color{ 242, 236, 226, 235 });
         }
     }
 
@@ -297,11 +303,17 @@ static void drawTextUi(const Font& font, const char* text, float x, float y, flo
     DrawTextEx(font, text, Vector2{ x, y }, fontSize, 1.0f, color);
 }
 
-static void drawShortcutsManual(const UiFonts& fonts, int screenWidth, int screenHeight) {
-    DrawRectangle(0, 0, screenWidth, screenHeight, Color{ 0, 0, 0, 175 });
+static void drawBoldHeading(const Font& font, const char* text, float x, float y, float fontSize, float spacing, Color color) {
+    // Subtle 1px horizontal double-pass gives Mynerve crisp display boldness
+    DrawTextEx(font, text, Vector2{ x + 1.0f, y }, fontSize, spacing, color);
+    DrawTextEx(font, text, Vector2{ x, y }, fontSize, spacing, color);
+}
 
-    const float cardW = 540.0f;
-    const float cardH = 440.0f;
+static void drawShortcutsManual(const UiFonts& fonts, int screenWidth, int screenHeight) {
+    DrawRectangle(0, 0, screenWidth, screenHeight, Color{ 0, 0, 0, 185 });
+
+    const float cardW = 580.0f;
+    const float cardH = 460.0f;
     Rectangle card{
         (screenWidth - cardW) * 0.5f,
         (screenHeight - cardH) * 0.5f,
@@ -309,17 +321,17 @@ static void drawShortcutsManual(const UiFonts& fonts, int screenWidth, int scree
         cardH
     };
     DrawRectangleRounded(card, 0.06f, 10, Theme::CARD_BG);
-    DrawRectangleRoundedLinesEx(card, 0.06f, 10, 1.5f, Theme::TERRACOTTA);
+    DrawRectangleRoundedLinesEx(card, 0.06f, 10, 2.0f, Theme::TERRACOTTA);
 
     const char* heading = "Shortcuts Manual";
-    Vector2 headDim = MeasureTextEx(fonts.display, heading, 34.0f, 1.0f);
-    drawTextUi(fonts.display, heading,
-               card.x + (card.width - headDim.x) * 0.5f,
-               card.y + 20.0f, 34.0f, Theme::IVORY);
+    Vector2 headDim = MeasureTextEx(fonts.display, heading, 38.0f, 1.0f);
+    drawBoldHeading(fonts.display, heading,
+                    card.x + (card.width - headDim.x) * 0.5f,
+                    card.y + 18.0f, 38.0f, 1.0f, Theme::IVORY);
 
-    DrawLineEx(Vector2{ card.x + 28.0f, card.y + 64.0f },
-               Vector2{ card.x + card.width - 28.0f, card.y + 64.0f },
-               1.0f, Theme::CARD_BORDER);
+    DrawLineEx(Vector2{ card.x + 28.0f, card.y + 68.0f },
+               Vector2{ card.x + card.width - 28.0f, card.y + 68.0f },
+               1.5f, Theme::CARD_BORDER);
 
     struct ShortcutItem {
         const char* key;
@@ -338,32 +350,32 @@ static void drawShortcutsManual(const UiFonts& fonts, int screenWidth, int scree
         { "Esc",        "Exit Orbit Lab" }
     };
 
-    float y = card.y + 82.0f;
+    float y = card.y + 86.0f;
     for (const auto& item : items) {
-        drawTextUi(fonts.body, item.key, card.x + 34.0f, y, 18.0f, Theme::TERRACOTTA);
-        drawTextUi(fonts.body, item.desc, card.x + 172.0f, y, 18.0f, Theme::PARCHMENT);
-        y += 31.0f;
+        drawTextUi(fonts.body, item.key, card.x + 34.0f, y, 19.0f, Theme::TERRACOTTA);
+        drawTextUi(fonts.body, item.desc, card.x + 178.0f, y, 19.0f, Theme::IVORY);
+        y += 32.0f;
     }
 
     const char* closeHint = "Press H to close";
-    Vector2 closeDim = MeasureTextEx(fonts.body, closeHint, 16.0f, 1.0f);
+    Vector2 closeDim = MeasureTextEx(fonts.body, closeHint, 17.0f, 1.0f);
     drawTextUi(fonts.body, closeHint,
                card.x + (card.width - closeDim.x) * 0.5f,
-               card.y + card.height - 34.0f, 16.0f, Theme::WARM_STONE);
+               card.y + card.height - 34.0f, 17.0f, Theme::WARM_STONE);
 }
 
 void drawOverlay(const UiFonts& fonts, int screenWidth, int screenHeight,
                  double elapsedYears, const UiState& ui) {
     // Centered title
     const char* title = "Orbit Lab";
-    const float titleSize = 34.0f;
+    const float titleSize = 38.0f;
     Vector2 titleDim = MeasureTextEx(fonts.display, title, titleSize, 1.0f);
-    drawTextUi(fonts.display, title, (screenWidth - titleDim.x) * 0.5f, 12.0f, titleSize, Theme::IVORY);
+    drawBoldHeading(fonts.display, title, (screenWidth - titleDim.x) * 0.5f, 12.0f, titleSize, 1.0f, Theme::IVORY);
 
-    // Top-left warm telemetry card
-    Rectangle hudCard{ 14.0f, 14.0f, 250.0f, 82.0f };
+    // Top-left high-contrast telemetry card
+    Rectangle hudCard{ 14.0f, 14.0f, 276.0f, 92.0f };
     DrawRectangleRounded(hudCard, 0.16f, 8, Theme::CARD_BG);
-    DrawRectangleRoundedLinesEx(hudCard, 0.16f, 8, 1.0f, Theme::CARD_BORDER);
+    DrawRectangleRoundedLinesEx(hudCard, 0.16f, 8, 1.5f, Theme::CARD_BORDER);
 
     char infoBuf[128];
     if (ui.realTime) {
@@ -372,33 +384,33 @@ void drawOverlay(const UiFonts& fonts, int screenWidth, int screenHeight,
     } else {
         std::snprintf(infoBuf, sizeof(infoBuf), "Time: %.2f yr", elapsedYears);
     }
-    drawTextUi(fonts.body, infoBuf, 26.0f, 21.0f, 18.0f, Theme::IVORY);
+    drawTextUi(fonts.body, infoBuf, 26.0f, 22.0f, 19.0f, Theme::IVORY);
 
     if (ui.realTime) {
         std::snprintf(infoBuf, sizeof(infoBuf), "Speed: 1x Real-Time%s",
                       ui.paused ? "  [PAUSED]" : "");
-        drawTextUi(fonts.body, infoBuf, 26.0f, 44.0f, 17.0f,
+        drawTextUi(fonts.body, infoBuf, 26.0f, 47.0f, 18.0f,
                    ui.paused ? YELLOW : Theme::TERRACOTTA);
     } else {
         std::snprintf(infoBuf, sizeof(infoBuf), "Speed: %.2f yr/s%s",
                       ui.yearsPerSecond, ui.paused ? "  [PAUSED]" : "");
-        drawTextUi(fonts.body, infoBuf, 26.0f, 44.0f, 17.0f, ui.paused ? YELLOW : Theme::PARCHMENT);
+        drawTextUi(fonts.body, infoBuf, 26.0f, 47.0f, 18.0f, ui.paused ? YELLOW : Theme::PARCHMENT);
     }
 
     std::snprintf(infoBuf, sizeof(infoBuf), "Trails: %s", ui.showTrails ? "ON" : "OFF");
-    drawTextUi(fonts.body, infoBuf, 26.0f, 67.0f, 17.0f, Theme::WARM_STONE);
+    drawTextUi(fonts.body, infoBuf, 26.0f, 72.0f, 18.0f, Theme::WARM_STONE);
 
-    // Unified lower-left controls bar (all shortcuts in one clean bar)
+    // Unified lower-left controls bar (crisp & readable)
     drawTextUi(fonts.body,
-               "Space: Pause  ·  [ / ]: Speed  ·  1: Real-Time  ·  T: Trails  ·  Wheel: Zoom  ·  Right-Drag: Pan  ·  V: Reset View  ·  R: Reset  ·  H: Manual",
-               16.0f, static_cast<float>(screenHeight - 30), 16.0f, Theme::WARM_STONE);
+               "Space: Pause  |  [ / ]: Speed  |  1: Real-Time  |  T: Trails  |  Wheel: Zoom  |  Right-Drag: Pan  |  V: Reset View  |  R: Reset  |  H: Manual",
+               16.0f, static_cast<float>(screenHeight - 32), 16.0f, Theme::PARCHMENT);
 
     const char* scaleNote = "sizes not to scale";
     const float noteSize = 15.0f;
     Vector2 noteDim = MeasureTextEx(fonts.body, scaleNote, noteSize, 1.0f);
     drawTextUi(fonts.body, scaleNote,
                static_cast<float>(screenWidth) - noteDim.x - 16.0f,
-               static_cast<float>(screenHeight - 29), noteSize, Theme::MUTED_STONE);
+               static_cast<float>(screenHeight - 31), noteSize, Theme::WARM_STONE);
 
     if (ui.showHelp) {
         drawShortcutsManual(fonts, screenWidth, screenHeight);
@@ -411,18 +423,18 @@ void drawStartMenu(const UiFonts& fonts, int screenWidth, int screenHeight,
     DrawRectangle(0, 0, screenWidth, screenHeight, BLACK);
     drawStarfield(screenWidth, screenHeight);
 
-    // Large, high-contrast Mynerve Title
+    // Large, bold high-contrast Mynerve Title
     const char* title = "Orbit Lab";
-    const float titleSize = 84.0f;
+    const float titleSize = 92.0f;
     Vector2 titleDim = MeasureTextEx(fonts.display, title, titleSize, 1.5f);
     float titleX = (screenWidth - titleDim.x) * 0.5f;
-    float titleY = screenHeight * 0.5f - 150.0f;
-    DrawTextEx(fonts.display, title, Vector2{ titleX, titleY }, titleSize, 1.5f, Theme::IVORY);
+    float titleY = screenHeight * 0.5f - 160.0f;
+    drawBoldHeading(fonts.display, title, titleX, titleY, titleSize, 1.5f, Theme::IVORY);
 
-    // Subtle terracotta accent rule under the heading
-    DrawLineEx(Vector2{ (screenWidth - 140.0f) * 0.5f, titleY + titleDim.y + 4.0f },
-               Vector2{ (screenWidth + 140.0f) * 0.5f, titleY + titleDim.y + 4.0f },
-               2.0f, Theme::TERRACOTTA);
+    // Terracotta accent rule under the heading
+    DrawLineEx(Vector2{ (screenWidth - 160.0f) * 0.5f, titleY + titleDim.y + 4.0f },
+               Vector2{ (screenWidth + 160.0f) * 0.5f, titleY + titleDim.y + 4.0f },
+               2.5f, Theme::TERRACOTTA);
 
     // High-contrast Subtitle
     const char* subtitle = "2D Solar System & Newton's Gravity Simulation";
@@ -430,10 +442,10 @@ void drawStartMenu(const UiFonts& fonts, int screenWidth, int screenHeight,
     Vector2 subDim = MeasureTextEx(fonts.body, subtitle, subSize, 1.0f);
     drawTextUi(fonts.body, subtitle,
                (screenWidth - subDim.x) * 0.5f,
-               screenHeight * 0.5f - 36.0f,
+               screenHeight * 0.5f - 34.0f,
                subSize, Theme::PARCHMENT);
 
-    // Start button (Anthropic terracotta accent)
+    // Start button (high-contrast terracotta accent)
     Rectangle startBtn = Ui::getStartButtonRect(screenWidth, screenHeight);
     Color fill = ui.startHovered ? Theme::TERRACOTTA : Theme::CARD_BG;
     Color border = Theme::TERRACOTTA;
@@ -441,7 +453,7 @@ void drawStartMenu(const UiFonts& fonts, int screenWidth, int screenHeight,
     DrawRectangleRoundedLinesEx(startBtn, 0.28f, 8, 2.0f, border);
 
     const char* btnLabel = "Start Simulation";
-    const float btnFontSize = 24.0f;
+    const float btnFontSize = 23.0f;
     Vector2 btnDim = MeasureTextEx(fonts.body, btnLabel, btnFontSize, 1.0f);
     drawTextUi(fonts.body, btnLabel,
                startBtn.x + (startBtn.width - btnDim.x) * 0.5f,
@@ -449,12 +461,12 @@ void drawStartMenu(const UiFonts& fonts, int screenWidth, int screenHeight,
                btnFontSize, ui.startHovered ? BLACK : Theme::IVORY);
 
     // Hint below button
-    const char* hint = "Press Enter or click Start  ·  Press H inside for Shortcuts Manual  ·  sizes not to scale";
+    const char* hint = "Press Enter or click Start  |  Press H inside for Shortcuts Manual  |  sizes not to scale";
     const float hintSize = 17.0f;
     Vector2 hintDim = MeasureTextEx(fonts.body, hint, hintSize, 1.0f);
     drawTextUi(fonts.body, hint,
                (screenWidth - hintDim.x) * 0.5f,
-               startBtn.y + startBtn.height + 24.0f,
+               startBtn.y + startBtn.height + 26.0f,
                hintSize, Theme::WARM_STONE);
 }
 
